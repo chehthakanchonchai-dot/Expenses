@@ -8,9 +8,9 @@
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="รายจ่ายรายวัน">
-    <meta name="theme-color" content="#1e3a8a">
-    <link id="app-icon" rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' fill='%231e3a8a'/%3E%3Crect x='12' y='12' width='76' height='76' rx='26' fill='%23dc2626'/%3E%3Cg fill='none' stroke='%23ffffff' stroke-width='4.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M62 39V34a2 2 0 0 0-2-2H36a4 4 0 0 0 0 8h28a2 2 0 0 1 2 2v5'/%3E%3Cpath d='M32 36v26a4 4 0 0 0 4 4h28a2 2 0 0 0 2-2v-6'/%3E%3Cpath d='M66 47h-7a4.5 4.5 0 0 0 0 9h7a1 1 0 0 0 1-1v-7a1 1 0 0 0-1-1z'/%3E%3Ccircle cx='59.5' cy='51.5' r='1' fill='%23ffffff' stroke='none'/%3E%3C/g%3E%3C/svg%3E">
-    <link id="apple-touch-icon" rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' fill='%231e3a8a'/%3E%3Crect x='12' y='12' width='76' height='76' rx='26' fill='%23dc2626'/%3E%3Cg fill='none' stroke='%23ffffff' stroke-width='4.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M62 39V34a2 2 0 0 0-2-2H36a4 4 0 0 0 0 8h28a2 2 0 0 1 2 2v5'/%3E%3Cpath d='M32 36v26a4 4 0 0 0 4 4h28a2 2 0 0 0 2-2v-6'/%3E%3Cpath d='M66 47h-7a4.5 4.5 0 0 0 0 9h7a1 1 0 0 0 1-1v-7a1 1 0 0 0-1-1z'/%3E%3Ccircle cx='59.5' cy='51.5' r='1' fill='%23ffffff' stroke='none'/%3E%3C/g%3E%3C/svg%3E">
+    <meta name="theme-color" content="#dc2626">
+    <link id="app-icon" rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' fill='%23dc2626'/%3E%3Cg fill='none' stroke='%23ffffff' stroke-width='5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M67 36V30a2.5 2.5 0 0 0-2.5-2.5H33a5 5 0 0 0 0 10h36a2.5 2.5 0 0 1 2.5 2.5v6'/%3E%3Cpath d='M28 32.5v35a5 5 0 0 0 5 5h36a2.5 2.5 0 0 0 2.5-2.5v-8'/%3E%3Cpath d='M71.5 47h-9a5.5 5.5 0 0 0 0 11h9a1.5 1.5 0 0 0 1.5-1.5v-8a1.5 1.5 0 0 0-1.5-1.5z'/%3E%3Ccircle cx='63' cy='52.5' r='1.5' fill='%23ffffff' stroke='none'/%3E%3C/g%3E%3C/svg%3E">
+    <link id="apple-touch-icon" rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' fill='%23dc2626'/%3E%3Cg fill='none' stroke='%23ffffff' stroke-width='5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M67 36V30a2.5 2.5 0 0 0-2.5-2.5H33a5 5 0 0 0 0 10h36a2.5 2.5 0 0 1 2.5 2.5v6'/%3E%3Cpath d='M28 32.5v35a5 5 0 0 0 5 5h36a2.5 2.5 0 0 0 2.5-2.5v-8'/%3E%3Cpath d='M71.5 47h-9a5.5 5.5 0 0 0 0 11h9a1.5 1.5 0 0 0 1.5-1.5v-8a1.5 1.5 0 0 0-1.5-1.5z'/%3E%3Ccircle cx='63' cy='52.5' r='1.5' fill='%23ffffff' stroke='none'/%3E%3C/g%3E%3C/svg%3E">
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- Google Fonts: Prompt -->
@@ -301,17 +301,14 @@
                 const ctx = canvas.getContext('2d');
                 if (!ctx) return;
 
-                ctx.fillStyle = '#1e3a8a';
+                // พื้นหลังสีแดงเต็มกรอบ ไม่มีขอบน้ำเงิน
+                ctx.fillStyle = '#dc2626';
                 ctx.fillRect(0, 0, 180, 180);
 
-                ctx.fillStyle = '#dc2626';
-                ctx.beginPath();
-                ctx.roundRect(22, 22, 136, 136, 46);
-                ctx.fill();
-
+                // วาดไอคอนกระเป๋าสตางค์สีขาวตรงกลาง
                 ctx.save();
-                ctx.translate(45, 45);
-                ctx.scale(3.75, 3.75);
+                ctx.translate(30, 30);
+                ctx.scale(5, 5);
                 ctx.strokeStyle = '#ffffff';
                 ctx.lineWidth = 2;
                 ctx.lineCap = 'round';
