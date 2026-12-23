@@ -1,0 +1,600 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>บันทึกรายจ่ายรายวัน</title>
+    <!-- ไอคอนและตั้งค่าเมื่อแชร์/เพิ่มไปยังหน้าจอโฮม (iOS & Android) -->
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="รายจ่ายรายวัน">
+    <meta name="theme-color" content="#1e3a8a">
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' fill='%231e3a8a'/%3E%3Crect x='12' y='12' width='76' height='76' rx='26' fill='%23dc2626'/%3E%3Cg fill='none' stroke='%23ffffff' stroke-width='4.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M62 39V34a2 2 0 0 0-2-2H36a4 4 0 0 0 0 8h28a2 2 0 0 1 2 2v5'/%3E%3Cpath d='M32 36v26a4 4 0 0 0 4 4h28a2 2 0 0 0 2-2v-6'/%3E%3Cpath d='M66 47h-7a4.5 4.5 0 0 0 0 9h7a1 1 0 0 0 1-1v-7a1 1 0 0 0-1-1z'/%3E%3Ccircle cx='59.5' cy='51.5' r='1' fill='%23ffffff' stroke='none'/%3E%3C/g%3E%3C/svg%3E">
+    <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' fill='%231e3a8a'/%3E%3Crect x='12' y='12' width='76' height='76' rx='26' fill='%23dc2626'/%3E%3Cg fill='none' stroke='%23ffffff' stroke-width='4.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M62 39V34a2 2 0 0 0-2-2H36a4 4 0 0 0 0 8h28a2 2 0 0 1 2 2v5'/%3E%3Cpath d='M32 36v26a4 4 0 0 0 4 4h28a2 2 0 0 0 2-2v-6'/%3E%3Cpath d='M66 47h-7a4.5 4.5 0 0 0 0 9h7a1 1 0 0 0 1-1v-7a1 1 0 0 0-1-1z'/%3E%3Ccircle cx='59.5' cy='51.5' r='1' fill='%23ffffff' stroke='none'/%3E%3C/g%3E%3C/svg%3E">
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Prompt -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Prompt', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #f4f6f9;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    </style>
+</head>
+<body class="text-slate-800 antialiased min-h-screen flex flex-col">
+
+    <!-- Header -->
+    <header class="bg-blue-900 border-b border-blue-950 sticky top-0 z-20 shadow-sm">
+        <div class="max-w-lg mx-auto px-4 h-14 flex items-center justify-between">
+            <div class="flex items-center gap-2">
+                <div class="w-8 h-8 rounded-xl bg-red-600 text-white flex items-center justify-center shadow-sm">
+                    <i data-lucide="wallet" class="w-4 h-4"></i>
+                </div>
+                <h1 class="text-base font-bold text-white">รายจ่ายรายวัน</h1>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Container (เน้นขนาดพอดีมือถือ ใช้งานง่ายมือเดียว) -->
+    <main class="flex-1 max-w-lg w-full mx-auto px-4 py-4 space-y-4 pb-12">
+
+        <!-- แท็บสลับหน้า: รายวัน / หน้าสรุป -->
+        <div class="grid grid-cols-2 gap-1 bg-blue-100/80 p-1 rounded-2xl">
+            <button type="button" id="tab-daily" onclick="switchTab('daily')" class="py-2 rounded-xl text-sm font-bold bg-blue-700 text-white shadow-sm transition-all flex items-center justify-center gap-1.5">
+                <i data-lucide="calendar-days" class="w-4 h-4"></i>
+                จดรายวัน
+            </button>
+            <button type="button" id="tab-summary" onclick="switchTab('summary')" class="py-2 rounded-xl text-sm font-semibold text-blue-900 hover:text-red-600 transition-all flex items-center justify-center gap-1.5">
+                <i data-lucide="pie-chart" class="w-4 h-4"></i>
+                หน้าสรุป
+            </button>
+        </div>
+
+        <!-- มุมมองที่ 1: จดรายจ่ายแยกแต่ละวัน -->
+        <section id="view-daily" class="space-y-4">
+            <!-- แถบเลือกวัน (แยกดูทีละวัน) -->
+            <div class="bg-white border border-slate-200 rounded-2xl p-2 flex items-center justify-between shadow-sm">
+                <button type="button" onclick="shiftDay(-1)" class="w-10 h-10 rounded-xl hover:bg-slate-100 active:scale-95 flex items-center justify-center text-slate-600 transition-all" title="วันก่อนหน้า">
+                    <i data-lucide="chevron-left" class="w-5 h-5"></i>
+                </button>
+                <div class="flex flex-col items-center">
+                    <span id="selected-day-title" class="text-sm font-bold text-slate-900">วันนี้</span>
+                    <input type="date" id="input-date" onchange="onDateChange()" class="text-[11px] text-slate-500 bg-transparent text-center focus:outline-none cursor-pointer">
+                </div>
+                <button type="button" onclick="shiftDay(1)" class="w-10 h-10 rounded-xl hover:bg-slate-100 active:scale-95 flex items-center justify-center text-slate-600 transition-all" title="วันถัดไป">
+                    <i data-lucide="chevron-right" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <!-- ยอดรวมเฉพาะวันที่เลือก -->
+            <div class="bg-gradient-to-br from-blue-800 via-blue-700 to-red-600 text-white rounded-2xl p-4 shadow-md shadow-blue-200 flex items-center justify-between">
+                <div>
+                    <div class="text-xs text-blue-100 font-medium" id="day-card-label">ยอดใช้จ่ายวันนี้</div>
+                    <div class="text-3xl font-bold mt-0.5 tracking-tight" id="today-total">฿0</div>
+                </div>
+                <div class="text-right text-xs text-blue-100">
+                    <div id="day-count">0 รายการ</div>
+                </div>
+            </div>
+
+            <!-- กล่องเพิ่มรายจ่ายด่วน (เปิดมาพิมพ์ได้เลย) -->
+            <form id="quick-form" onsubmit="addExpense(event)" class="bg-white rounded-3xl p-4 border border-slate-200 shadow-sm space-y-3">
+                <div class="flex items-center justify-between">
+                    <span class="text-sm font-bold text-slate-800">จดรายจ่ายเพิ่ม</span>
+                    <span class="text-xs text-slate-400" id="form-date-badge">วันนี้</span>
+                </div>
+
+                <!-- เลือกหมวดหมู่แบบกดปุ่มง่ายๆ -->
+                <div id="category-pills" class="flex gap-2 overflow-x-auto no-scrollbar pb-1">
+                    <!-- สร้างด้วย JS -->
+                </div>
+
+                <!-- ช่องใส่จำนวนเงิน -->
+                <div class="relative">
+                    <span class="absolute left-4 top-1/2 -translate-y-1/2 text-blue-400 font-bold text-lg">฿</span>
+                    <input type="number" id="input-amount" inputmode="decimal" step="any" min="0.01" required placeholder="0" class="w-full pl-9 pr-4 py-3 text-2xl font-bold text-red-600 bg-slate-50 border border-slate-200 rounded-2xl focus:outline-none focus:ring-2 focus:ring-blue-600 focus:bg-white transition-all">
+                </div>
+
+                <!-- ปุ่มบวกเงินด่วน -->
+                <div class="flex gap-2">
+                    <button type="button" onclick="quickAmount(10)" class="flex-1 py-1.5 text-xs font-semibold bg-blue-50 hover:bg-blue-100 text-blue-800 rounded-xl transition-colors">+10</button>
+                    <button type="button" onclick="quickAmount(20)" class="flex-1 py-1.5 text-xs font-semibold bg-blue-50 hover:bg-blue-100 text-blue-800 rounded-xl transition-colors">+20</button>
+                    <button type="button" onclick="quickAmount(25)" class="flex-1 py-1.5 text-xs font-semibold bg-blue-50 hover:bg-blue-100 text-blue-800 rounded-xl transition-colors">+25</button>
+                    <button type="button" onclick="quickAmount(30)" class="flex-1 py-1.5 text-xs font-semibold bg-blue-50 hover:bg-blue-100 text-blue-800 rounded-xl transition-colors">+30</button>
+                </div>
+
+                <!-- ช่องพิมพ์ชื่อรายการ (แสดงเฉพาะตอนเลือก "อื่นๆ") -->
+                <input type="text" id="input-note" placeholder="พิมพ์รายการอื่นๆ เช่น ค่าเดินทาง, ของใช้..." class="hidden w-full px-4 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-2xl focus:outline-none focus:ring-2 focus:ring-blue-600 focus:bg-white transition-all">
+
+                <!-- ปุ่มบันทึกใหญ่ๆ -->
+                <button type="submit" class="w-full py-3.5 bg-red-600 hover:bg-red-700 active:scale-[0.98] text-white font-bold text-base rounded-2xl shadow-md shadow-red-200 transition-all flex items-center justify-center gap-2">
+                    <i data-lucide="plus-circle" class="w-5 h-5"></i>
+                    บันทึกเลย
+                </button>
+            </form>
+
+            <!-- รายการเฉพาะวันที่เลือก -->
+            <div class="space-y-2">
+                <h2 class="text-sm font-bold text-slate-700 px-1" id="list-heading">รายการของวันนี้</h2>
+                <div id="expense-list" class="space-y-2">
+                    <!-- สร้างด้วย JS -->
+                </div>
+            </div>
+        </section>
+
+        <!-- มุมมองที่ 2: หน้าสรุป -->
+        <section id="view-summary" class="space-y-4 hidden">
+            <div class="flex items-center justify-between bg-white border border-slate-200 rounded-2xl px-4 py-3 shadow-sm">
+                <span class="text-sm font-bold text-blue-950">สรุปประจำเดือน</span>
+                <input type="month" id="filter-month" onchange="renderSummary()" class="text-xs font-medium text-blue-900 bg-blue-50 rounded-lg px-2.5 py-1.5 focus:outline-none focus:ring-2 focus:ring-blue-600">
+            </div>
+
+            <!-- การ์ดตัวเลขสรุป -->
+            <div class="grid grid-cols-2 gap-3">
+                <div class="bg-blue-900 text-white rounded-2xl p-4 shadow-sm">
+                    <div class="text-xs text-blue-200">รวมทั้งเดือน</div>
+                    <div class="text-2xl font-bold mt-1" id="month-total">฿0</div>
+                </div>
+                <div class="bg-white border border-blue-200 rounded-2xl p-4 shadow-sm">
+                    <div class="text-xs text-slate-500">เฉลี่ยต่อวัน</div>
+                    <div class="text-2xl font-bold text-red-600 mt-1" id="month-avg">฿0</div>
+                </div>
+            </div>
+
+            <!-- สรุปแยกตามหมวดหมู่ -->
+            <div class="bg-white rounded-3xl border border-slate-200 p-4 shadow-sm space-y-3">
+                <h3 class="text-sm font-bold text-slate-800">แยกตามหมวดหมู่</h3>
+                <div id="summary-categories" class="space-y-3">
+                    <!-- สร้างด้วย JS -->
+                </div>
+            </div>
+
+            <!-- สรุปแยกตามวันในสัปดาห์ (จ.-อา.) -->
+            <div class="bg-white rounded-3xl border border-slate-200 p-4 shadow-sm space-y-3">
+                <h3 class="text-sm font-bold text-slate-800">แยกตามวัน (จ. - อา.)</h3>
+                <div id="summary-weekdays" class="space-y-2.5">
+                    <!-- สร้างด้วย JS -->
+                </div>
+            </div>
+
+            <!-- สรุปแยกตามวันในเดือนนี้ (กดเพื่อเปิดดูวันนั้นได้) -->
+            <div class="bg-white rounded-3xl border border-slate-200 p-4 shadow-sm space-y-2">
+                <h3 class="text-sm font-bold text-slate-800 mb-2">ยอดรวมแต่ละวัน</h3>
+                <div id="summary-days" class="divide-y divide-slate-100">
+                    <!-- สร้างด้วย JS -->
+                </div>
+            </div>
+
+            <!-- สถานะการเก็บข้อมูลในเบราว์เซอร์ -->
+            <div class="bg-blue-50/70 border border-blue-100 rounded-2xl p-3 flex items-center justify-between text-xs text-blue-900">
+                <div class="flex items-center gap-2">
+                    <i data-lucide="hard-drive" class="w-4 h-4 text-blue-600 shrink-0"></i>
+                    <span>ข้อมูลบันทึกไว้ในเบราว์เซอร์เครื่องนี้อัตโนมัติ</span>
+                </div>
+                <button type="button" onclick="openClearAllModal()" class="text-red-600 hover:underline font-semibold shrink-0 ml-2">ล้างข้อมูล</button>
+            </div>
+        </section>
+    </main>
+
+    <!-- กล่องยืนยันการลบ -->
+    <div id="delete-modal" class="fixed inset-0 z-50 hidden flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm">
+        <div class="bg-white rounded-3xl p-5 w-full max-w-xs text-center shadow-2xl">
+            <div class="w-12 h-12 rounded-full bg-red-100 text-red-600 flex items-center justify-center mx-auto mb-3">
+                <i data-lucide="trash-2" class="w-6 h-6"></i>
+            </div>
+            <h3 class="font-bold text-slate-900 mb-1">ลบรายการนี้?</h3>
+            <p class="text-xs text-slate-500 mb-5" id="delete-label"></p>
+            <div class="flex gap-2">
+                <button onclick="closeDeleteModal()" class="flex-1 py-2.5 rounded-xl bg-slate-100 text-slate-700 font-medium text-sm">ยกเลิก</button>
+                <button onclick="confirmDelete()" class="flex-1 py-2.5 rounded-xl bg-red-600 text-white font-medium text-sm">ลบ</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- กล่องยืนยันการล้างข้อมูลทั้งหมด -->
+    <div id="clear-modal" class="fixed inset-0 z-50 hidden flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm">
+        <div class="bg-white rounded-3xl p-5 w-full max-w-xs text-center shadow-2xl">
+            <div class="w-12 h-12 rounded-full bg-red-100 text-red-600 flex items-center justify-center mx-auto mb-3">
+                <i data-lucide="alert-triangle" class="w-6 h-6"></i>
+            </div>
+            <h3 class="font-bold text-slate-900 mb-1">ล้างข้อมูลทั้งหมด?</h3>
+            <p class="text-xs text-slate-500 mb-5">รายการที่บันทึกไว้ในเบราว์เซอร์จะถูกลบทั้งหมดและกู้คืนไม่ได้</p>
+            <div class="flex gap-2">
+                <button onclick="closeClearAllModal()" class="flex-1 py-2.5 rounded-xl bg-slate-100 text-slate-700 font-medium text-sm">ยกเลิก</button>
+                <button onclick="confirmClearAll()" class="flex-1 py-2.5 rounded-xl bg-red-600 text-white font-medium text-sm">ล้างทั้งหมด</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast แจ้งเตือน -->
+    <div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-all duration-300 translate-y-3">
+        <div class="bg-slate-900 text-white px-4 py-2.5 rounded-full shadow-lg text-sm font-medium flex items-center gap-2">
+            <i data-lucide="check" class="w-4 h-4 text-emerald-400"></i>
+            <span id="toast-text">บันทึกแล้ว</span>
+        </div>
+    </div>
+
+    <script>
+        const STORAGE_KEY = 'simple_daily_expense_v1';
+        const CATEGORIES = [
+            { id: 'food', name: 'อาหาร', emoji: '🍜', color: '#fff1f2', text: '#e11d48' },
+            { id: 'drink', name: 'น้ำ', emoji: '🥤', color: '#dbeafe', text: '#2563eb' },
+            { id: 'snack', name: 'ขนม', emoji: '🍪', color: '#fef3c7', text: '#d97706' },
+            { id: 'other', name: 'อื่นๆ', emoji: '✏️', color: '#f1f5f9', text: '#475569' }
+        ];
+
+        let selectedCategory = 'food';
+        let selectedDate = '';
+        let currentTab = 'daily';
+        let expenses = [];
+        let deleteId = null;
+
+        function getToday() {
+            const d = new Date();
+            return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+        }
+
+        function getYesterday() {
+            const d = new Date();
+            d.setDate(d.getDate() - 1);
+            return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+        }
+
+        function money(n) {
+            return '฿' + Number(n).toLocaleString('th-TH', { maximumFractionDigits: 2 });
+        }
+
+        const WEEKDAYS = ['วันอาทิตย์', 'วันจันทร์', 'วันอังคาร', 'วันพุธ', 'วันพฤหัสบดี', 'วันศุกร์', 'วันเสาร์'];
+
+        function getWeekdayIndex(iso) {
+            const [y, m, d] = iso.split('-').map(Number);
+            return new Date(y, m - 1, d).getDay();
+        }
+
+        function formatDateHeading(iso) {
+            const [y, m, d] = iso.split('-');
+            const months = ['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'];
+            const weekday = WEEKDAYS[getWeekdayIndex(iso)];
+            const dateStr = `${parseInt(d)} ${months[parseInt(m)-1]} ${parseInt(y)+543}`;
+            if (iso === getToday()) return `วันนี้ (${weekday})`;
+            if (iso === getYesterday()) return `เมื่อวาน (${weekday})`;
+            return `${weekday} ${dateStr}`;
+        }
+
+        function getCat(id) {
+            return CATEGORIES.find(c => c.id === id) || CATEGORIES[CATEGORIES.length - 1];
+        }
+
+        function showToast(msg) {
+            const t = document.getElementById('toast');
+            document.getElementById('toast-text').textContent = msg;
+            t.classList.remove('opacity-0', 'translate-y-3');
+            setTimeout(() => t.classList.add('opacity-0', 'translate-y-3'), 1800);
+        }
+
+        function load() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                expenses = raw ? JSON.parse(raw) : [];
+            } catch {
+                expenses = [];
+            }
+        }
+
+        function save() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(expenses));
+            } catch {}
+        }
+
+        function renderCategoryPills() {
+            const wrap = document.getElementById('category-pills');
+            wrap.innerHTML = CATEGORIES.map(c => {
+                const active = c.id === selectedCategory;
+                return `
+                    <button type="button" onclick="selectCategory('${c.id}')"
+                        class="shrink-0 flex items-center gap-1.5 px-3 py-2 rounded-2xl text-xs font-semibold border transition-all
+                        ${active ? 'bg-blue-700 text-white border-blue-700 shadow-sm' : 'bg-white text-slate-600 border-slate-200 hover:bg-blue-50'}">
+                        <span class="text-sm">${c.emoji}</span>
+                        <span>${c.name}</span>
+                    </button>
+                `;
+            }).join('');
+        }
+
+        function selectCategory(id) {
+            selectedCategory = id;
+            const noteInput = document.getElementById('input-note');
+            if (id === 'other') {
+                noteInput.classList.remove('hidden');
+                noteInput.required = true;
+                noteInput.focus();
+            } else {
+                noteInput.classList.add('hidden');
+                noteInput.required = false;
+                noteInput.value = '';
+            }
+            renderCategoryPills();
+        }
+
+        function quickAmount(val) {
+            const input = document.getElementById('input-amount');
+            const current = parseFloat(input.value) || 0;
+            input.value = current + val;
+            input.focus();
+        }
+
+        function switchTab(tab) {
+            currentTab = tab;
+            const dailyView = document.getElementById('view-daily');
+            const summaryView = document.getElementById('view-summary');
+            const tabDaily = document.getElementById('tab-daily');
+            const tabSummary = document.getElementById('tab-summary');
+
+            if (tab === 'daily') {
+                dailyView.classList.remove('hidden');
+                summaryView.classList.add('hidden');
+                tabDaily.className = 'py-2 rounded-xl text-sm font-bold bg-blue-700 text-white shadow-sm transition-all flex items-center justify-center gap-1.5';
+                tabSummary.className = 'py-2 rounded-xl text-sm font-semibold text-blue-900 hover:text-red-600 transition-all flex items-center justify-center gap-1.5';
+                render();
+            } else {
+                dailyView.classList.add('hidden');
+                summaryView.classList.remove('hidden');
+                tabSummary.className = 'py-2 rounded-xl text-sm font-bold bg-blue-700 text-white shadow-sm transition-all flex items-center justify-center gap-1.5';
+                tabDaily.className = 'py-2 rounded-xl text-sm font-semibold text-blue-900 hover:text-red-600 transition-all flex items-center justify-center gap-1.5';
+                renderSummary();
+            }
+            lucide.createIcons();
+        }
+
+        function shiftDay(offset) {
+            const [y, m, d] = selectedDate.split('-').map(Number);
+            const dt = new Date(y, m - 1, d + offset);
+            selectedDate = `${dt.getFullYear()}-${String(dt.getMonth()+1).padStart(2,'0')}-${String(dt.getDate()).padStart(2,'0')}`;
+            document.getElementById('input-date').value = selectedDate;
+            render();
+        }
+
+        function onDateChange() {
+            const val = document.getElementById('input-date').value;
+            if (val) {
+                selectedDate = val;
+                render();
+            }
+        }
+
+        function openDayFromSummary(date) {
+            selectedDate = date;
+            document.getElementById('input-date').value = date;
+            switchTab('daily');
+        }
+
+        function addExpense(e) {
+            e.preventDefault();
+            const amount = parseFloat(document.getElementById('input-amount').value);
+            const note = document.getElementById('input-note').value.trim();
+            const date = selectedDate || getToday();
+            if (!amount || amount <= 0) return;
+
+            const cat = getCat(selectedCategory);
+            expenses.unshift({
+                id: 'e-' + Date.now(),
+                amount,
+                category: selectedCategory,
+                note: note || cat.name,
+                date
+            });
+            save();
+
+            // รีเซ็ตเฉพาะจำนวนเงินกับโน้ต ให้กดจดต่อได้ไว
+            document.getElementById('input-amount').value = '';
+            document.getElementById('input-note').value = '';
+            showToast(`บันทึก ${money(amount)} แล้ว`);
+            render();
+        }
+
+        function askDelete(id, label) {
+            deleteId = id;
+            document.getElementById('delete-label').textContent = label;
+            document.getElementById('delete-modal').classList.remove('hidden');
+        }
+
+        function closeDeleteModal() {
+            deleteId = null;
+            document.getElementById('delete-modal').classList.add('hidden');
+        }
+
+        function confirmDelete() {
+            if (!deleteId) return;
+            expenses = expenses.filter(x => x.id !== deleteId);
+            save();
+            closeDeleteModal();
+            showToast('ลบรายการแล้ว');
+            render();
+        }
+
+        function openClearAllModal() {
+            document.getElementById('clear-modal').classList.remove('hidden');
+        }
+
+        function closeClearAllModal() {
+            document.getElementById('clear-modal').classList.add('hidden');
+        }
+
+        function confirmClearAll() {
+            expenses = [];
+            save();
+            closeClearAllModal();
+            showToast('ล้างข้อมูลทั้งหมดแล้ว');
+            renderSummary();
+            render();
+        }
+
+        function render() {
+            const dayLabel = formatDateHeading(selectedDate);
+            const dayList = expenses.filter(x => x.date === selectedDate);
+            const daySum = dayList.reduce((s, x) => s + Number(x.amount), 0);
+
+            document.getElementById('selected-day-title').textContent = dayLabel;
+            document.getElementById('form-date-badge').textContent = dayLabel;
+            document.getElementById('day-card-label').textContent = `ยอดใช้จ่าย${dayLabel === 'วันนี้' || dayLabel === 'เมื่อวาน' ? dayLabel : ' ' + dayLabel}`;
+            document.getElementById('list-heading').textContent = `รายการของ${dayLabel}`;
+            document.getElementById('today-total').textContent = money(daySum);
+            document.getElementById('day-count').textContent = `${dayList.length} รายการ`;
+
+            const container = document.getElementById('expense-list');
+            if (dayList.length === 0) {
+                container.innerHTML = `
+                    <div class="bg-white rounded-3xl border border-slate-200 p-8 text-center text-slate-400">
+                        <div class="text-3xl mb-2">📝</div>
+                        <p class="text-sm font-medium text-slate-600">ยังไม่มีรายจ่ายของ${dayLabel}</p>
+                    </div>
+                `;
+                lucide.createIcons();
+                return;
+            }
+
+            container.innerHTML = `
+                <div class="bg-white rounded-3xl border border-slate-200 overflow-hidden shadow-sm divide-y divide-slate-100">
+                    ${dayList.map(item => {
+                        const cat = getCat(item.category);
+                        const safeNote = String(item.note).replace(/[&<>"']/g, s => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[s]);
+                        return `
+                            <div class="px-4 py-3 flex items-center justify-between gap-3">
+                                <div class="flex items-center gap-3 min-w-0">
+                                    <div class="w-10 h-10 rounded-2xl flex items-center justify-center text-lg shrink-0" style="background:${cat.color}">
+                                        ${cat.emoji}
+                                    </div>
+                                    <div class="min-w-0">
+                                        <div class="text-sm font-semibold text-slate-900 truncate">${safeNote}</div>
+                                        <div class="text-[11px] text-slate-400">${cat.name}</div>
+                                    </div>
+                                </div>
+                                <div class="flex items-center gap-2 shrink-0">
+                                    <span class="text-sm font-bold text-slate-900">-${money(item.amount)}</span>
+                                    <button onclick="askDelete('${item.id}', '${safeNote.replace(/'/g, "\\'")} (${money(item.amount)})')" class="p-1.5 text-slate-300 hover:text-rose-500 rounded-lg transition-colors" title="ลบ">
+                                        <i data-lucide="x" class="w-4 h-4"></i>
+                                    </button>
+                                </div>
+                            </div>
+                        `;
+                    }).join('')}
+                </div>
+            `;
+
+            lucide.createIcons();
+        }
+
+        function renderSummary() {
+            const filterMonth = document.getElementById('filter-month').value;
+            const monthList = expenses.filter(x => !filterMonth || x.date.startsWith(filterMonth));
+            const monthSum = monthList.reduce((s, x) => s + Number(x.amount), 0);
+
+            const dayTotals = {};
+            const catTotals = {};
+            const weekdayTotals = [0, 0, 0, 0, 0, 0, 0];
+            monthList.forEach(item => {
+                dayTotals[item.date] = (dayTotals[item.date] || 0) + Number(item.amount);
+                catTotals[item.category] = (catTotals[item.category] || 0) + Number(item.amount);
+                weekdayTotals[getWeekdayIndex(item.date)] += Number(item.amount);
+            });
+
+            const activeDays = Object.keys(dayTotals).length;
+            document.getElementById('month-total').textContent = money(monthSum);
+            document.getElementById('month-avg').textContent = money(activeDays > 0 ? monthSum / activeDays : 0);
+
+            // แสดงสัดส่วนตามหมวดหมู่
+            const catWrap = document.getElementById('summary-categories');
+            if (monthSum === 0) {
+                catWrap.innerHTML = `<div class="text-center text-xs text-slate-400 py-4">ยังไม่มีข้อมูลในเดือนนี้</div>`;
+            } else {
+                const sortedCats = Object.entries(catTotals).sort((a, b) => b[1] - a[1]);
+                catWrap.innerHTML = sortedCats.map(([catId, total]) => {
+                    const cat = getCat(catId);
+                    const pct = Math.round((total / monthSum) * 100);
+                    return `
+                        <div class="space-y-1">
+                            <div class="flex items-center justify-between text-xs">
+                                <span class="font-semibold text-slate-700 flex items-center gap-1.5">
+                                    <span>${cat.emoji}</span>
+                                    <span>${cat.name}</span>
+                                </span>
+                                <span class="font-bold text-slate-900">${money(total)}</span>
+                            </div>
+                            <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+                                <div class="h-full rounded-full transition-all duration-300" style="width:${pct}%; background-color:${cat.text}"></div>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            }
+
+            // แสดงยอดรวมแยกตามวันในสัปดาห์ (จ.-อา.)
+            const weekWrap = document.getElementById('summary-weekdays');
+            const order = [1, 2, 3, 4, 5, 6, 0]; // จันทร์ -> อาทิตย์
+            const maxWeek = Math.max(...weekdayTotals, 1);
+            weekWrap.innerHTML = order.map(idx => {
+                const total = weekdayTotals[idx];
+                const pct = monthSum > 0 ? Math.round((total / maxWeek) * 100) : 0;
+                return `
+                    <div class="space-y-1">
+                        <div class="flex items-center justify-between text-xs">
+                            <span class="font-semibold text-slate-700">${WEEKDAYS[idx]}</span>
+                            <span class="font-bold text-slate-900">${money(total)}</span>
+                        </div>
+                        <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+                            <div class="h-full rounded-full bg-red-600 transition-all duration-300" style="width:${pct}%"></div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            // แสดงยอดรวมแต่ละวัน (กดเข้าไปดูรายละเอียดวันนั้นได้)
+            const dayWrap = document.getElementById('summary-days');
+            const sortedDays = Object.keys(dayTotals).sort((a, b) => b.localeCompare(a));
+            if (sortedDays.length === 0) {
+                dayWrap.innerHTML = `<div class="text-center text-xs text-slate-400 py-4">ไม่มีข้อมูลในเดือนนี้</div>`;
+            } else {
+                dayWrap.innerHTML = sortedDays.map(date => `
+                    <button type="button" onclick="openDayFromSummary('${date}')" class="w-full py-2.5 flex items-center justify-between hover:bg-blue-50 px-2 rounded-xl transition-colors text-left">
+                        <span class="text-sm font-medium text-slate-700">${formatDateHeading(date)}</span>
+                        <span class="text-sm font-bold text-red-600 flex items-center gap-1">
+                            ${money(dayTotals[date])}
+                            <i data-lucide="chevron-right" class="w-4 h-4 text-blue-300"></i>
+                        </span>
+                    </button>
+                `).join('');
+            }
+
+            lucide.createIcons();
+        }
+
+        window.onload = function() {
+            selectedDate = getToday();
+            document.getElementById('input-date').value = selectedDate;
+            document.getElementById('filter-month').value = getToday().slice(0, 7);
+            load();
+            renderCategoryPills();
+            render();
+        };
+    </script>
+</body>
+</html>
