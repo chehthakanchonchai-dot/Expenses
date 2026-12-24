@@ -107,6 +107,11 @@
                     <!-- สร้างด้วย JS -->
                 </div>
 
+                <!-- เลือกช่วงเวลา (เช้า / เที่ยง / เย็น) -->
+                <div id="time-pills" class="grid grid-cols-3 gap-2">
+                    <!-- สร้างด้วย JS -->
+                </div>
+
                 <!-- ช่องใส่จำนวนเงิน -->
                 <div class="relative">
                     <span class="absolute left-4 top-1/2 -translate-y-1/2 text-blue-400 font-bold text-lg">฿</span>
@@ -243,7 +248,25 @@
 
         const WEEKDAYS = ['วันอาทิตย์', 'วันจันทร์', 'วันอังคาร', 'วันพุธ', 'วันพฤหัสบดี', 'วันศุกร์', 'วันเสาร์'];
 
+        const TIMES = [
+            { id: 'morning', name: 'เช้า', emoji: '🌅' },
+            { id: 'lunch', name: 'เที่ยง', emoji: '☀️' },
+            { id: 'evening', name: 'เย็น', emoji: '🌙' }
+        ];
+
+        function getDefaultTime() {
+            const h = new Date().getHours();
+            if (h < 11) return 'morning';
+            if (h < 16) return 'lunch';
+            return 'evening';
+        }
+
+        function getTimeObj(id) {
+            return TIMES.find(t => t.id === id) || TIMES[0];
+        }
+
         let selectedCategory = 'food';
+        let selectedTime = getDefaultTime();
         let selectedDate = '';
         let currentTab = 'daily';
         let expenses = [];
@@ -385,6 +408,26 @@
             }).join('');
         }
 
+        function renderTimePills() {
+            const wrap = document.getElementById('time-pills');
+            wrap.innerHTML = TIMES.map(t => {
+                const active = t.id === selectedTime;
+                return `
+                    <button type="button" onclick="selectTime('${t.id}')"
+                        class="flex items-center justify-center gap-1.5 py-1.5 rounded-xl text-xs font-semibold border transition-all
+                        ${active ? 'bg-red-600 text-white border-red-600 shadow-sm' : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-red-50'}">
+                        <span>${t.emoji}</span>
+                        <span>${t.name}</span>
+                    </button>
+                `;
+            }).join('');
+        }
+
+        function selectTime(id) {
+            selectedTime = id;
+            renderTimePills();
+        }
+
         function selectCategory(id) {
             selectedCategory = id;
             const noteInput = document.getElementById('input-note');
@@ -464,6 +507,7 @@
                 id: 'e-' + Date.now(),
                 amount,
                 category: selectedCategory,
+                time: selectedTime,
                 note: note || cat.name,
                 date
             });
@@ -536,33 +580,49 @@
                 return;
             }
 
-            container.innerHTML = `
-                <div class="bg-white rounded-3xl border border-slate-200 overflow-hidden shadow-sm divide-y divide-slate-100">
-                    ${dayList.map(item => {
-                        const cat = getCat(item.category);
-                        const safeNote = String(item.note).replace(/[&<>"']/g, s => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[s]);
-                        return `
-                            <div class="px-4 py-3 flex items-center justify-between gap-3">
-                                <div class="flex items-center gap-3 min-w-0">
-                                    <div class="w-10 h-10 rounded-2xl flex items-center justify-center text-lg shrink-0" style="background:${cat.color}">
-                                        ${cat.emoji}
+            // แยกรายการตามช่วงเวลา (เช้า / เที่ยง / เย็น)
+            container.innerHTML = TIMES.map(timeObj => {
+                const groupList = dayList.filter(x => (x.time || 'morning') === timeObj.id);
+                if (groupList.length === 0) return '';
+                const groupSum = groupList.reduce((s, x) => s + Number(x.amount), 0);
+
+                return `
+                    <div class="bg-white rounded-3xl border border-slate-200 overflow-hidden shadow-sm">
+                        <div class="px-4 py-2 bg-blue-50/70 border-b border-slate-100 flex items-center justify-between">
+                            <span class="text-xs font-bold text-blue-900 flex items-center gap-1.5">
+                                <span>${timeObj.emoji}</span>
+                                <span>ช่วง${timeObj.name}</span>
+                            </span>
+                            <span class="text-xs font-bold text-red-600">${money(groupSum)}</span>
+                        </div>
+                        <div class="divide-y divide-slate-100">
+                            ${groupList.map(item => {
+                                const cat = getCat(item.category);
+                                const safeNote = String(item.note).replace(/[&<>"']/g, s => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[s]);
+                                return `
+                                    <div class="px-4 py-3 flex items-center justify-between gap-3">
+                                        <div class="flex items-center gap-3 min-w-0">
+                                            <div class="w-10 h-10 rounded-2xl flex items-center justify-center text-lg shrink-0" style="background:${cat.color}">
+                                                ${cat.emoji}
+                                            </div>
+                                            <div class="min-w-0">
+                                                <div class="text-sm font-semibold text-slate-900 truncate">${safeNote}</div>
+                                                <div class="text-[11px] text-slate-400">${cat.name}</div>
+                                            </div>
+                                        </div>
+                                        <div class="flex items-center gap-2 shrink-0">
+                                            <span class="text-sm font-bold text-slate-900">-${money(item.amount)}</span>
+                                            <button onclick="askDelete('${item.id}', '${safeNote.replace(/'/g, "\\'")} (${money(item.amount)})')" class="p-1.5 text-slate-300 hover:text-rose-500 rounded-lg transition-colors" title="ลบ">
+                                                <i data-lucide="x" class="w-4 h-4"></i>
+                                            </button>
+                                        </div>
                                     </div>
-                                    <div class="min-w-0">
-                                        <div class="text-sm font-semibold text-slate-900 truncate">${safeNote}</div>
-                                        <div class="text-[11px] text-slate-400">${cat.name}</div>
-                                    </div>
-                                </div>
-                                <div class="flex items-center gap-2 shrink-0">
-                                    <span class="text-sm font-bold text-slate-900">-${money(item.amount)}</span>
-                                    <button onclick="askDelete('${item.id}', '${safeNote.replace(/'/g, "\\'")} (${money(item.amount)})')" class="p-1.5 text-slate-300 hover:text-rose-500 rounded-lg transition-colors" title="ลบ">
-                                        <i data-lucide="x" class="w-4 h-4"></i>
-                                    </button>
-                                </div>
-                            </div>
-                        `;
-                    }).join('')}
-                </div>
-            `;
+                                `;
+                            }).join('')}
+                        </div>
+                    </div>
+                `;
+            }).join('');
 
             safeCreateIcons();
         }
@@ -655,6 +715,7 @@
             document.getElementById('filter-month').value = getToday().slice(0, 7);
             load();
             renderCategoryPills();
+            renderTimePills();
             render();
         };
     </script>
